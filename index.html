@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Lecteur RSS</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Inter', sans-serif;
+      background: #f4f4f4;
+    }
+    header {
+      background: #e12828;
+      color: white;
+      padding: 1rem 1.5rem;
+      font-size: 1.4rem;
+      font-weight: 700;
+    }
+    .controls {
+      padding: 1rem;
+      background: white;
+      display: flex;
+      gap: 0.5rem;
+    }
+    input {
+      flex: 1;
+      padding: 0.6rem;
+      font-size: 1rem;
+    }
+    button {
+      padding: 0.6rem 1rem;
+      background: #e12828;
+      color: white;
+      border: none;
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+      gap: 1rem;
+      padding: 1rem;
+    }
+    .card {
+      background: white;
+      border-radius: 12px;
+      overflow: hidden;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      display: flex;
+      flex-direction: column;
+    }
+    .card img {
+      width: 100%;
+      height: 160px;
+      object-fit: cover;
+    }
+    .card-content {
+      padding: 1rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .card-content h3 {
+      font-size: 1rem;
+      margin: 0;
+    }
+    .card-content p {
+      font-size: 0.9rem;
+      color: #444;
+    }
+    .card-content a {
+      margin-top: auto;
+      text-decoration: none;
+      color: #e12828;
+      font-weight: 600;
+    }
+  </style>
+</head>
+<body>
+  <header>📰 Lecteur RSS</header>
+
+  <div class="controls">
+    <input id="rssUrl" placeholder="URL du flux RSS" value="https://feeds.feedburner.com/TechCrunch/" />
+    <button onclick="loadRSS()">Charger</button>
+  </div>
+
+  <div class="grid" id="feed"></div>
+
+  <script>
+    async function loadRSS() {
+      const url = document.getElementById('rssUrl').value;
+      const feed = document.getElementById('feed');
+      feed.innerHTML = 'Chargement…';
+
+      const api = `https://api.allorigins.win/get?url=${encodeURIComponent(url)}`;
+      const res = await fetch(api);
+      const data = await res.json();
+
+      const parser = new DOMParser();
+      const xml = parser.parseFromString(data.contents, 'text/xml');
+      const items = xml.querySelectorAll('item');
+
+      feed.innerHTML = '';
+
+      items.forEach(item => {
+        const title = item.querySelector('title')?.textContent;
+        const link = item.querySelector('link')?.textContent;
+        const description = item.querySelector('description')?.textContent;
+        const img = item.querySelector('enclosure')?.getAttribute('url');
+
+        const card = document.createElement('div');
+        card.className = 'card';
+
+        if (img) {
+          const image = document.createElement('img');
+          image.src = img;
+          card.appendChild(image);
+        }
+
+        const content = document.createElement('div');
+        content.className = 'card-content';
+        content.innerHTML = `
+          <h3>${title}</h3>
+          <p>${description?.substring(0, 120)}…</p>
+          <a href="${link}" target="_blank">Lire →</a>
+        `;
+
+        card.appendChild(content);
+        feed.appendChild(card);
+      });
+    }
+
+    loadRSS();
+  </script>
+</body>
+</html>
